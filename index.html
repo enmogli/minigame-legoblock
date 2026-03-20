@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>LEGO Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1c2333;--panel:#232d42;--panel2:#2b3750;
+  --border:rgba(255,255,255,0.08);--accent:#FFD700;
+  --text:#e8eaf0;--dim:rgba(232,234,240,0.45);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);font-family:'Noto Sans TC',sans-serif;overflow:hidden;user-select:none;}
+canvas{display:block;position:fixed;left:232px;top:0;cursor:crosshair;}
+
+#side-panel{
+  position:fixed;left:0;top:0;bottom:0;width:232px;
+  background:var(--panel);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;z-index:100;
+}
+#logo{
+  padding:12px 15px 10px;font-family:'Nunito',sans-serif;font-size:18px;font-weight:900;
+  color:var(--accent);letter-spacing:1px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:7px;flex-shrink:0;
+}
+#logo small{color:var(--dim);font-size:9px;letter-spacing:2px;font-weight:700;}
+
+#cat-tabs{display:flex;padding:7px 7px 0;gap:3px;flex-shrink:0;}
+.cat-tab{
+  flex:1;padding:5px 2px;background:transparent;border:1px solid var(--border);
+  border-bottom:none;border-radius:7px 7px 0 0;color:var(--dim);
+  font-size:9px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;
+  cursor:pointer;transition:all 0.12s;font-family:'Nunito',sans-serif;
+}
+.cat-tab.active{background:var(--panel2);border-color:rgba(255,215,0,0.5);color:var(--accent);}
+
+#brick-list{
+  flex:1;overflow-y:auto;padding:5px;background:var(--panel2);
+  display:flex;flex-direction:column;gap:3px;
+}
+#brick-list::-webkit-scrollbar{width:3px;}
+#brick-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12);border-radius:2px;}
+
+.brick-item{
+  display:flex;align-items:center;gap:7px;
+  padding:6px 7px;border-radius:9px;border:1.5px solid transparent;
+  cursor:pointer;transition:all 0.12s;
+}
+.brick-item:hover{background:rgba(255,255,255,0.05);border-color:rgba(255,255,255,0.1);}
+.brick-item.active{background:rgba(255,215,0,0.08);border-color:rgba(255,215,0,0.6);}
+.bp{
+  width:58px;height:40px;flex-shrink:0;
+  background:rgba(0,0,0,0.28);border-radius:6px;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+.bi{flex:1;min-width:0;}
+.bn{font-size:10.5px;font-weight:700;color:var(--text);font-family:'Nunito',sans-serif;line-height:1.2;}
+.bd{font-size:8.5px;color:var(--dim);margin-top:1px;}
+.bs{
+  font-size:8.5px;font-weight:700;font-family:'Nunito',sans-serif;
+  background:rgba(255,255,255,0.07);color:var(--dim);
+  padding:2px 5px;border-radius:4px;white-space:nowrap;flex-shrink:0;
+}
+
+/* Rotation indicator */
+#rot-bar{
+  padding:6px 10px;background:var(--panel2);border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;flex-shrink:0;
+}
+#rot-label{font-size:9px;color:var(--dim);font-family:'Nunito',sans-serif;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+#rot-btns{display:flex;gap:4px;}
+.rot-btn{
+  width:26px;height:26px;border-radius:6px;border:1px solid var(--border);
+  background:rgba(255,255,255,0.04);color:var(--dim);font-size:13px;
+  cursor:pointer;transition:all 0.12s;display:flex;align-items:center;justify-content:center;
+}
+.rot-btn:hover{background:rgba(255,255,255,0.1);color:var(--text);}
+.rot-btn.active{background:rgba(255,215,0,0.15);border-color:rgba(255,215,0,0.5);color:var(--accent);}
+#rot-deg{
+  margin-left:auto;font-size:11px;font-weight:900;
+  font-family:'Nunito',sans-serif;color:var(--accent);
+  background:rgba(255,215,0,0.1);border-radius:5px;
+  padding:2px 7px;
+}
+
+#color-section{padding:7px 10px 9px;border-top:1px solid var(--border);flex-shrink:0;}
+#color-section h3{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);font-family:'Nunito',sans-serif;margin-bottom:6px;}
+#color-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;}
+.csw{
+  aspect-ratio:1;border-radius:50%;cursor:pointer;border:2px solid transparent;
+  transition:all 0.12s;box-shadow:inset 0 1px 2px rgba(255,255,255,0.2),0 1px 3px rgba(0,0,0,0.4);
+}
+.csw:hover{transform:scale(1.18);}
+.csw.active{border-color:#fff;transform:scale(1.22);box-shadow:0 0 8px rgba(255,255,255,0.35);}
+
+#ctrl-section{padding:6px 9px 9px;border-top:1px solid var(--border);flex-shrink:0;}
+.ctrl-btn{
+  width:100%;padding:7px 12px;border-radius:8px;border:1px solid var(--border);
+  background:rgba(255,255,255,0.03);color:var(--text);font-size:11px;font-weight:700;
+  cursor:pointer;transition:all 0.12s;font-family:'Nunito',sans-serif;
+  text-align:left;display:flex;align-items:center;gap:8px;
+}
+.ctrl-btn:hover{background:rgba(220,50,50,0.18);border-color:rgba(220,50,50,0.4);color:#ff8080;}
+
+#hud{
+  position:fixed;bottom:14px;left:248px;
+  background:rgba(6,10,20,0.82);border:1px solid var(--border);
+  border-radius:9px;padding:7px 13px;backdrop-filter:blur(10px);
+  color:var(--dim);font-size:10.5px;line-height:1.9;z-index:100;pointer-events:none;
+}
+#hud kbd{
+  background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.18);
+  border-radius:4px;padding:1px 5px;font-size:9.5px;
+  font-family:'Nunito',sans-serif;font-weight:700;color:var(--text);
+}
+#pos-info{
+  position:fixed;top:12px;right:12px;
+  background:rgba(6,10,20,0.82);border:1px solid var(--border);border-radius:9px;
+  padding:5px 12px;font-size:10.5px;color:var(--dim);
+  z-index:100;pointer-events:none;backdrop-filter:blur(8px);font-family:'Nunito',sans-serif;
+}
+.coord{color:var(--accent);font-weight:700;}
+
+/* Rotation flash */
+#rot-flash{
+  position:fixed;top:50%;left:calc(50% + 116px);transform:translate(-50%,-50%);
+  font-size:56px;font-weight:900;font-family:'Nunito',sans-serif;
+  color:var(--accent);text-shadow:0 4px 20px rgba(255,215,0,0.5);
+  opacity:0;pointer-events:none;z-index:200;transition:opacity 0.15s;
+}
+#rot-flash.show{opacity:1;}
+
+/* Blueprint selection mode bar */
+#sel-bar{
+  padding:5px 10px;border-top:1px solid var(--border);flex-shrink:0;
+  display:flex;align-items:center;gap:7px;
+}
+#sel-label{font-size:9px;font-weight:700;color:var(--dim);letter-spacing:1px;text-transform:uppercase;font-family:'Nunito',sans-serif;}
+#sel-count{
+  margin-left:auto;font-size:10px;font-weight:900;font-family:'Nunito',sans-serif;
+  color:#5B9BD5;background:rgba(91,155,213,0.15);border-radius:5px;padding:2px 7px;
+  display:none;
+}
+#sel-count.show{display:block;}
+#sel-mode-btn{
+  padding:4px 9px;border-radius:6px;border:1px solid rgba(91,155,213,0.35);
+  background:rgba(91,155,213,0.08);color:rgba(91,155,213,0.7);
+  font-size:9.5px;font-weight:700;cursor:pointer;font-family:'Nunito',sans-serif;
+  transition:all 0.12s;
+}
+#sel-mode-btn.active{background:rgba(91,155,213,0.22);border-color:rgba(91,155,213,0.7);color:#7BBFEE;}
+#sel-clear-btn{
+  padding:4px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);
+  background:transparent;color:var(--dim);
+  font-size:9.5px;font-weight:700;cursor:pointer;font-family:'Nunito',sans-serif;
+  transition:all 0.12s;display:none;
+}
+#sel-clear-btn.show{display:block;}
+#sel-clear-btn:hover{background:rgba(255,50,50,0.15);color:#ff8080;border-color:rgba(255,50,50,0.3);}
+/* Blueprint drag toast */
+#bp-toast{
+  position:fixed;top:56px;left:50%;transform:translateX(-50%);
+  background:rgba(30,60,120,0.92);border:1px solid rgba(91,155,213,0.5);
+  border-radius:9px;padding:7px 16px;
+  color:#A8D4F5;font-size:11px;font-weight:700;font-family:'Nunito',sans-serif;
+  pointer-events:none;z-index:200;
+  opacity:0;transition:opacity 0.2s;white-space:nowrap;
+}
+#bp-toast.show{opacity:1;}
+
+/* Custom brick creator modal */
+#custom-modal{
+  position:fixed;inset:0;background:rgba(0,0,0,0.65);
+  z-index:300;display:none;align-items:center;justify-content:center;
+  backdrop-filter:blur(4px);
+}
+#custom-modal.open{display:flex;}
+#custom-box{
+  background:#1e2840;border:1px solid rgba(255,255,255,0.12);
+  border-radius:16px;padding:22px 24px;width:340px;
+  box-shadow:0 20px 60px rgba(0,0,0,0.6);
+  font-family:'Nunito',sans-serif;color:var(--text);
+}
+#custom-box h2{
+  font-size:15px;font-weight:900;color:var(--accent);
+  letter-spacing:1px;margin-bottom:16px;display:flex;align-items:center;gap:8px;
+}
+.cf-row{margin-bottom:12px;}
+.cf-label{font-size:10px;font-weight:700;color:var(--dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;}
+.cf-input{
+  width:100%;padding:7px 10px;border-radius:8px;
+  background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);
+  color:var(--text);font-size:12px;font-family:'Nunito',sans-serif;outline:none;
+}
+.cf-input:focus{border-color:rgba(255,215,0,0.45);}
+.cf-row-inline{display:flex;gap:8px;margin-bottom:12px;}
+.cf-row-inline .cf-row{flex:1;margin-bottom:0;}
+/* Shape picker */
+.shape-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;}
+.shape-opt{
+  aspect-ratio:1;border-radius:8px;border:1.5px solid rgba(255,255,255,0.1);
+  background:rgba(255,255,255,0.04);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all 0.12s;overflow:hidden;
+}
+.shape-opt:hover{border-color:rgba(255,255,255,0.25);background:rgba(255,255,255,0.08);}
+.shape-opt.active{border-color:var(--accent);background:rgba(255,215,0,0.1);}
+/* Color picker strip */
+#cf-color-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;}
+.cf-csw{
+  aspect-ratio:1;border-radius:50%;cursor:pointer;border:2px solid transparent;
+  transition:all 0.12s;box-shadow:inset 0 1px 2px rgba(255,255,255,0.2);
+}
+.cf-csw:hover{transform:scale(1.18);}
+.cf-csw.active{border-color:#fff;transform:scale(1.22);}
+/* Height toggle */
+.height-toggle{display:flex;gap:5px;}
+.ht-btn{
+  flex:1;padding:6px;border-radius:7px;border:1.5px solid rgba(255,255,255,0.1);
+  background:rgba(255,255,255,0.04);color:var(--dim);font-size:10px;font-weight:700;
+  cursor:pointer;transition:all 0.12s;font-family:'Nunito',sans-serif;text-align:center;
+}
+.ht-btn.active{background:rgba(255,215,0,0.12);border-color:rgba(255,215,0,0.5);color:var(--accent);}
+/* Preview */
+#cf-preview-wrap{
+  background:rgba(0,0,0,0.3);border-radius:8px;border:1px solid rgba(255,255,255,0.08);
+  padding:8px;display:flex;align-items:center;justify-content:center;
+  height:64px;margin-bottom:12px;
+}
+/* Buttons */
+.cf-btns{display:flex;gap:8px;margin-top:14px;}
+.cf-btn{
+  flex:1;padding:9px;border-radius:9px;border:1px solid var(--border);
+  font-size:12px;font-weight:700;cursor:pointer;font-family:'Nunito',sans-serif;
+  transition:all 0.12s;
+}
+.cf-btn-cancel{background:rgba(255,255,255,0.04);color:var(--dim);}
+.cf-btn-cancel:hover{background:rgba(255,255,255,0.08);color:var(--text);}
+.cf-btn-create{background:rgba(255,215,0,0.15);border-color:rgba(255,215,0,0.4);color:var(--accent);}
+.cf-btn-create:hover{background:rgba(255,215,0,0.25);}
+/* Numeric steppers */
+.cf-stepper{display:flex;align-items:center;gap:0;}
+.cf-step-btn{
+  width:26px;height:28px;border:1px solid rgba(255,255,255,0.1);
+  background:rgba(255,255,255,0.06);color:var(--text);font-size:14px;
+  cursor:pointer;transition:background 0.1s;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+}
+.cf-step-btn:first-child{border-radius:7px 0 0 7px;}
+.cf-step-btn:last-child{border-radius:0 7px 7px 0;}
+.cf-step-btn:hover{background:rgba(255,255,255,0.14);}
+.cf-step-val{
+  width:32px;height:28px;background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.1);border-left:none;border-right:none;
+  color:var(--accent);font-size:13px;font-weight:900;font-family:'Nunito',sans-serif;
+  text-align:center;line-height:28px;
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="side-panel">
+  <div id="logo">🧱 <small>LEGO BUILDER</small></div>
+  <div id="cat-tabs">
+    <button class="cat-tab active" onclick="showCat('brick',this)">磚塊</button>
+    <button class="cat-tab" onclick="showCat('plate',this)">薄板</button>
+    <button class="cat-tab" onclick="showCat('special',this)">特殊</button>
+    <button class="cat-tab" onclick="showCat('custom',this)">自訂</button>
+  </div>
+  <div id="brick-list"></div>
+
+  <div id="sel-bar">
+    <span id="sel-label">框選搬移</span>
+    <button id="sel-mode-btn" onclick="toggleSelMode()">Ctrl+點選</button>
+    <span id="sel-count">0 塊</span>
+    <button id="sel-clear-btn" onclick="clearSelection()">✕ 取消</button>
+  </div>
+
+  <div id="rot-bar">
+    <span id="rot-label">旋轉</span>
+    <div id="rot-btns">
+      <button class="rot-btn active" onclick="setRot(0)" title="0°">↑</button>
+      <button class="rot-btn" onclick="setRot(1)" title="90°">→</button>
+      <button class="rot-btn" onclick="setRot(2)" title="180°">↓</button>
+      <button class="rot-btn" onclick="setRot(3)" title="270°">←</button>
+    </div>
+    <span id="rot-deg">0°</span>
+  </div>
+
+  <div id="color-section">
+    <h3>顏色</h3>
+    <div id="color-grid"></div>
+  </div>
+  <div id="ctrl-section">
+    <button class="ctrl-btn" style="margin-bottom:6px;" onclick="openCustomModal()">✏️ 自製新積木</button>
+    <button class="ctrl-btn" onclick="clearAll()">🗑️ 清除全部積木</button>
+  </div>
+</div>
+
+<!-- Custom Brick Creator Modal -->
+<div id="custom-modal">
+  <div id="custom-box">
+    <h2>✏️ 自製積木</h2>
+
+    <div class="cf-row">
+      <div class="cf-label">積木名稱</div>
+      <input id="cf-name" class="cf-input" type="text" placeholder="我的積木" maxlength="20"/>
+    </div>
+
+    <div class="cf-row">
+      <div class="cf-label">形狀</div>
+      <div class="shape-grid" id="cf-shape-grid"></div>
+    </div>
+
+    <div class="cf-row-inline">
+      <div class="cf-row">
+        <div class="cf-label">寬度 (W)</div>
+        <div class="cf-stepper">
+          <button class="cf-step-btn" onclick="stepVal('cf-w',-1)">−</button>
+          <div class="cf-step-val" id="cf-w">2</div>
+          <button class="cf-step-btn" onclick="stepVal('cf-w',1)">+</button>
+        </div>
+      </div>
+      <div class="cf-row">
+        <div class="cf-label">深度 (D)</div>
+        <div class="cf-stepper">
+          <button class="cf-step-btn" onclick="stepVal('cf-d',-1)">−</button>
+          <div class="cf-step-val" id="cf-d">2</div>
+          <button class="cf-step-btn" onclick="stepVal('cf-d',1)">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cf-row">
+      <div class="cf-label">高度</div>
+      <div class="height-toggle">
+        <button class="ht-btn active" id="ht-brick" onclick="setHeight('brick')">磚塊高 (3層)</button>
+        <button class="ht-btn" id="ht-plate" onclick="setHeight('plate')">薄板高 (1層)</button>
+        <button class="ht-btn" id="ht-tall" onclick="setHeight('tall')">雙磚高 (6層)</button>
+      </div>
+    </div>
+
+    <div class="cf-row">
+      <div class="cf-label">頂部凸點</div>
+      <div class="height-toggle">
+        <button class="ht-btn active" id="stud-yes" onclick="setStuds(true)">有凸點</button>
+        <button class="ht-btn" id="stud-no" onclick="setStuds(false)">無凸點 (Tile)</button>
+      </div>
+    </div>
+
+    <div class="cf-row">
+      <div class="cf-label">顏色</div>
+      <div id="cf-color-grid"></div>
+    </div>
+
+    <div class="cf-row">
+      <div class="cf-label">預覽</div>
+      <div id="cf-preview-wrap"><svg id="cf-preview-svg" width="80" height="56"></svg></div>
+    </div>
+
+    <div class="cf-btns">
+      <button class="cf-btn cf-btn-cancel" onclick="closeCustomModal()">取消</button>
+      <button class="cf-btn cf-btn-create" onclick="createCustomBrick()">建立積木 ✓</button>
+    </div>
+  </div>
+</div>
+
+<div id="hud">
+  <kbd>左鍵</kbd> 放置　<kbd>右鍵</kbd> 移除<br>
+  <kbd>空白+拖曳</kbd> 旋轉視角　<kbd>滾輪</kbd> 縮放<br>
+  <kbd>Alt+滾輪</kbd> 旋轉積木　<kbd>方向鍵</kbd> 移動視角<br>
+  <kbd>Ctrl+點選</kbd> 選取積木　<kbd>拖曳選取</kbd> 搬移
+</div>
+<div id="pos-info">
+  X:<span class="coord" id="px">0</span>
+  Z:<span class="coord" id="pz">0</span>
+  層:<span class="coord" id="py">0</span>
+  <span id="rot-info" style="color:var(--accent);font-weight:700;margin-left:4px;">0°</span>
+</div>
+<div id="rot-flash">↻</div>
+<div id="bp-toast">🔷 拖曳左鍵移動選取積木</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ============================================================
+//  LEGO COORDINATE SYSTEM
+//  gx, gz  → stud columns  (integer × U world units)
+//  gy      → plate layers  (integer × PH world units)
+//  U=2.0, BH=2.4(3 plates), PH=0.8(1 plate)
+// ============================================================
+const U=2.0, PH=0.8, BH=PH*3, SR=0.6, SH=0.425, GAP=0.05;
+const GN=24, GMIN=-GN/2, GMAX=GN/2-1;
+
+// ============================================================
+//  FOOTPRINT SYSTEM
+//  Each brick def has a base `footprint`: array of [dx,dz] cell offsets.
+//  Rotating 90° CW: [dx,dz] → [dz, -dx], then re-normalise to min=0.
+//  This drives BOTH occupancy logic AND mesh building.
+// ============================================================
+function rotateFootprint(fp, rot) {
+  // rot: 0=0°, 1=90°CW, 2=180°, 3=270°CW
+  let pts = fp.map(([x,z]) => {
+    for(let r=0;r<rot;r++) { const tmp=x; x=z; z=-tmp; }
+    return [x,z];
+  });
+  // normalise so min x/z = 0
+  const minX=Math.min(...pts.map(p=>p[0]));
+  const minZ=Math.min(...pts.map(p=>p[1]));
+  return pts.map(([x,z])=>[x-minX, z-minZ]);
+}
+
+// Bounding box of a footprint
+function fpBounds(fp){
+  const maxX=Math.max(...fp.map(p=>p[0]));
+  const maxZ=Math.max(...fp.map(p=>p[1]));
+  return {w:maxX+1, d:maxZ+1};
+}
+
+// Build base rectangular footprint
+function rectFP(w,d){
+  const fp=[];
+  for(let x=0;x<w;x++) for(let z=0;z<d;z++) fp.push([x,z]);
+  return fp;
+}
+
+// L-shape: ┘ shape — standard L-brick
+// Base orientation (rot=0):
+//  X X
+//  X .
+//  X .
+function lBrick3x2FP(){
+  return [[0,0],[1,0],[0,1],[0,2]];   // 2×3 L
+}
+// Small L 2x2
+function lBrick2x2FP(){
+  return [[0,0],[1,0],[0,1]];         // L corner
+}
+// L-plate 2x3
+function lPlate3x2FP(){
+  return [[0,0],[1,0],[0,1],[0,2]];
+}
+
+// ============================================================
+//  OCCUPANCY DATABASE
+// ============================================================
+const placedBricks=[];
+const occupancy=new Map();
+
+function occKey(gx,gz,ly){ return `${gx},${gz},${ly}`; }
+
+function getBrickCells(brick){
+  // returns array of {gx,gz} for all stud columns this brick covers
+  const fp=rotateFootprint(brick.def.footprint, brick.rot);
+  return fp.map(([dx,dz])=>({gx:brick.gx+dx, gz:brick.gz+dz}));
+}
+
+function registerOccupancy(brick){
+  const cells=getBrickCells(brick);
+  for(const {gx,gz} of cells)
+    for(let ly=0;ly<brick.def.layers;ly++)
+      occupancy.set(occKey(gx,gz,brick.gy+ly),brick);
+}
+function unregisterOccupancy(brick){
+  const cells=getBrickCells(brick);
+  for(const {gx,gz} of cells)
+    for(let ly=0;ly<brick.def.layers;ly++)
+      occupancy.delete(occKey(gx,gz,brick.gy+ly));
+}
+
+function topLayerAt(gx,gz){
+  let top=0;
+  for(const b of placedBricks){
+    for(const c of getBrickCells(b)){
+      if(c.gx===gx&&c.gz===gz) top=Math.max(top,b.gy+b.def.layers);
+    }
+  }
+  return top;
+}
+
+function resolveY(gx,gz,def,rot){
+  const fp=rotateFootprint(def.footprint,rot);
+  let maxTop=0;
+  for(const [dx,dz] of fp)
+    maxTop=Math.max(maxTop,topLayerAt(gx+dx,gz+dz));
+  return maxTop;
+}
+
+function layerToY(ly){ return ly*PH; }
+
+// ============================================================
+//  CURRENT STATE
+// ============================================================
+let curRot=0; // 0-3
+
+function setRot(r){
+  curRot=r;
+  document.querySelectorAll('.rot-btn').forEach((b,i)=>b.classList.toggle('active',i===r));
+  document.getElementById('rot-deg').textContent=r*90+'°';
+  document.getElementById('rot-info').textContent=r*90+'°';
+  rebuildGhost();
+  // flash
+  const fl=document.getElementById('rot-flash');
+  fl.textContent=['↑','→','↓','←'][r];
+  fl.classList.add('show');
+  clearTimeout(fl._t);
+  fl._t=setTimeout(()=>fl.classList.remove('show'),400);
+}
+
+// ============================================================
+//  SVG PREVIEWS
+// ============================================================
+function makeSVG(c,w=58,h=40){
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">${c}</svg>`;
+}
+
+// Isometric box preview
+function isoBox(cols,rows,hLayers){
+  const sc=Math.min(7.5,40/Math.max(cols,rows*0.6+1.2));
+  const cw=cols*sc, cd=rows*sc*0.48, ch=hLayers*sc*0.45*(hLayers>=3?1:0.6);
+  const ox=29-cw/2+cd*0.5, oy=37-ch-cd*0.5;
+  const C=['#F0D000','#C8A800','#E0BB00','#B89000'];
+  const pts=(arr)=>arr.map(p=>p.join(',')).join(' ');
+  const top=pts([[ox,oy+cd*.5],[ox+cw,oy],[ox+cw+cd,oy+cd*.5],[ox+cd,oy+cd]]);
+  const right=pts([[ox+cw,oy],[ox+cw+cd,oy+cd*.5],[ox+cw+cd,oy+cd*.5+ch],[ox+cw,oy+ch]]);
+  const front=pts([[ox,oy+cd*.5],[ox+cw,oy],[ox+cw,oy+ch],[ox,oy+cd*.5+ch]]);
+  let studs='';
+  if(hLayers>=1){
+    const sr=sc*0.27,sh2=sr*0.38;
+    for(let c=0;c<cols;c++){
+      const sx=ox+(c+0.5)*sc;
+      const sy=oy+cd*0.3;
+      studs+=`<ellipse cx="${sx}" cy="${sy}" rx="${sr}" ry="${sh2}" fill="${C[3]}" stroke="${C[3]}" stroke-width="0.3"/>
+      <ellipse cx="${sx}" cy="${sy-sh2*.5}" rx="${sr*.82}" ry="${sh2*.5}" fill="#F5DC30"/>`;
+    }
+  }
+  const ly=Math.min(38,oy+ch+cd*.5+9);
+  return makeSVG(`
+    <polygon points="${top}" fill="${C[0]}" stroke="${C[3]}" stroke-width="0.5"/>
+    <polygon points="${right}" fill="${C[1]}" stroke="${C[3]}" stroke-width="0.5"/>
+    <polygon points="${front}" fill="${C[2]}" stroke="${C[3]}" stroke-width="0.5"/>
+    <polygon points="${pts([[ox+1,oy+cd*.5+1],[ox+cw-1,oy+1.2],[ox+cw-1,oy+Math.min(ch*.28,3)+1.2],[ox+1,oy+cd*.5+Math.min(ch*.28,3)+1]])}" fill="rgba(255,255,255,0.13)"/>
+    ${studs}
+    <text x="29" y="${ly}" text-anchor="middle" font-size="6" fill="rgba(255,255,255,0.4)" font-family="Nunito,sans-serif" font-weight="700">${cols}×${rows}</text>
+  `);
+}
+
+// L-shape SVG preview (top-down grid)
+function lShapePreview(cells, label){
+  // cells = array of [dx,dz]
+  const allX=cells.map(c=>c[0]), allZ=cells.map(c=>c[1]);
+  const mxX=Math.max(...allX), mxZ=Math.max(...allZ);
+  const cs=Math.min(12,50/Math.max(mxX+1,mxZ+1));
+  const tw=(mxX+1)*cs, th=(mxZ+1)*cs;
+  const ox=(58-tw)/2, oz=(40-th)/2;
+  const rects=cells.map(([x,z])=>`
+    <rect x="${ox+x*cs+0.5}" y="${oz+z*cs+0.5}" width="${cs-1}" height="${cs-1}" rx="1.5"
+      fill="#E8C000" stroke="#C8A800" stroke-width="0.7"/>
+    <circle cx="${ox+(x+0.5)*cs}" cy="${oz+(z+0.5)*cs}" r="${cs*0.22}"
+      fill="#C8A800"/>
+  `).join('');
+  return makeSVG(`
+    ${rects}
+    <text x="29" y="${oz+th+9}" text-anchor="middle" font-size="6" fill="rgba(255,255,255,0.4)" font-family="Nunito,sans-serif" font-weight="700">${label}</text>
+  `);
+}
+
+function slopePreview(cols){
+  const w=cols*13,ox=(58-w)/2,oy=9;
+  return makeSVG(`
+    <polygon points="${ox},${oy+16} ${ox+w},${oy+16} ${ox+w},${oy+4}" fill="#E8C000" stroke="#C8A800" stroke-width="0.8"/>
+    <polygon points="${ox+w},${oy+4} ${ox+w},${oy+16} ${ox+w+4},${oy+17.5} ${ox+w+4},${oy+5}" fill="#C0A000" stroke="#C8A800" stroke-width="0.6"/>
+    <polygon points="${ox},${oy+4} ${ox+w},${oy+4} ${ox+w+4},${oy+5} ${ox+4},${oy+5}" fill="#F0D000" stroke="#C8A800" stroke-width="0.6"/>
+    <text x="29" y="37" text-anchor="middle" font-size="6" fill="rgba(255,255,255,0.4)" font-family="Nunito,sans-serif" font-weight="700">斜面 ${cols}×1</text>
+  `);
+}
+
+function cylPreview(s){
+  const r=s*9,cx=29,cy=17;
+  return makeSVG(`
+    <ellipse cx="${cx}" cy="${cy+11}" rx="${r}" ry="${r*0.38}" fill="#C0A000"/>
+    <rect x="${cx-r}" y="${cy-4}" width="${r*2}" height="15" fill="#E8C000" stroke="#C8A800" stroke-width="0.7"/>
+    <ellipse cx="${cx}" cy="${cy-4}" rx="${r}" ry="${r*0.38}" fill="#F0D000" stroke="#C8A800" stroke-width="0.7"/>
+    <ellipse cx="${cx}" cy="${cy-7}" rx="${r*.46}" ry="${r*.18}" fill="rgba(255,255,255,0.22)"/>
+    <text x="29" y="37" text-anchor="middle" font-size="6" fill="rgba(255,255,255,0.4)" font-family="Nunito,sans-serif" font-weight="700">圓柱 ${s}×${s}</text>
+  `);
+}
+function tilePreview(cols,rows){
+  const cw=Math.min(44,cols*9),ox=(58-cw)/2,oy=14;
+  return makeSVG(`
+    <rect x="${ox}" y="${oy}" width="${cw}" height="7" rx="1" fill="#F0D000" stroke="#C8A800" stroke-width="0.7"/>
+    <rect x="${ox}" y="${oy+7}" width="${cw}" height="5" rx="0.5" fill="#E8C000" stroke="#C8A800" stroke-width="0.7"/>
+    <rect x="${ox+1}" y="${oy+8}" width="${cw-2}" height="2" rx="0.5" fill="rgba(255,255,255,0.16)"/>
+    <line x1="${ox+3}" y1="${oy+11.5}" x2="${ox+cw-3}" y2="${oy+11.5}" stroke="#C8A800" stroke-width="0.5"/>
+    <text x="29" y="33" text-anchor="middle" font-size="6" fill="rgba(255,255,255,0.4)" font-family="Nunito,sans-serif" font-weight="700">平滑 ${cols}×${rows}</text>
+  `);
+}
+function baseplatePreview(){
+  return makeSVG(`
+    <rect x="4" y="7" width="50" height="27" rx="2" fill="#2D8A2D" stroke="#1E6B1E" stroke-width="0.8"/>
+    <rect x="5" y="8" width="48" height="5" rx="1" fill="rgba(255,255,255,0.1)"/>
+    ${[0,1,2,3,4,5,6,7].map(i=>[0,1,2].map(j=>`<circle cx="${9+i*5.5}" cy="${18+j*5}" r="1.8" fill="rgba(255,255,255,0.18)" stroke="rgba(255,255,255,0.25)" stroke-width="0.4"/>`).join('')).join('')}
+    <text x="29" y="38" text-anchor="middle" font-size="6" fill="rgba(255,255,255,0.4)" font-family="Nunito,sans-serif" font-weight="700">底板 8×8</text>
+  `);
+}
+function figurePreview(){
+  return makeSVG(`
+    <rect x="21" y="4"  width="16" height="13" rx="3" fill="#FFCB99" stroke="#c99060" stroke-width="0.8"/>
+    <rect x="20" y="16" width="18" height="14" rx="2" fill="#E3000B" stroke="#a80008" stroke-width="0.8"/>
+    <rect x="14" y="16" width="7"  height="11" rx="2" fill="#E3000B" stroke="#a80008" stroke-width="0.7"/>
+    <rect x="37" y="16" width="7"  height="11" rx="2" fill="#E3000B" stroke="#a80008" stroke-width="0.7"/>
+    <rect x="21" y="29" width="7"  height="9"  rx="1" fill="#222"/>
+    <rect x="30" y="29" width="7"  height="9"  rx="1" fill="#222"/>
+    <rect x="22" y="3"  width="14" height="6"  rx="2" fill="#222"/>
+    <circle cx="26" cy="10" r="1.3" fill="#4a4a4a"/>
+    <circle cx="32" cy="10" r="1.3" fill="#4a4a4a"/>
+  `);
+}
+
+// ============================================================
+//  CATALOGUE
+//  footprint: base cell offsets [[dx,dz],...]
+//  layers: height in plate units
+// ============================================================
+function glassPreview(cols, rows, h){
+  const sc=Math.min(7.5,40/Math.max(cols,rows*0.6+1.2));
+  const cw=cols*sc, cd=rows*sc*0.48, ch=h*sc*0.45*(h>=3?1:0.6);
+  const ox=29-cw/2+cd*0.5, oy=37-ch-cd*0.5;
+  const pts=(arr)=>arr.map(p=>p.join(',')).join(' ');
+  const top=pts([[ox,oy+cd*.5],[ox+cw,oy],[ox+cw+cd,oy+cd*.5],[ox+cd,oy+cd]]);
+  const right=pts([[ox+cw,oy],[ox+cw+cd,oy+cd*.5],[ox+cw+cd,oy+cd*.5+ch],[ox+cw,oy+ch]]);
+  const front=pts([[ox,oy+cd*.5],[ox+cw,oy],[ox+cw,oy+ch],[ox,oy+cd*.5+ch]]);
+  const ly=Math.min(38,oy+ch+cd*.5+9);
+  return makeSVG(`
+    <polygon points="${top}" fill="rgba(160,210,255,0.18)" stroke="rgba(140,200,255,0.7)" stroke-width="0.7"/>
+    <polygon points="${right}" fill="rgba(100,170,230,0.12)" stroke="rgba(140,200,255,0.5)" stroke-width="0.7"/>
+    <polygon points="${front}" fill="rgba(180,225,255,0.15)" stroke="rgba(140,200,255,0.5)" stroke-width="0.7"/>
+    <polygon points="${pts([[ox+2,oy+cd*.5+1],[ox+cw-1,oy+1.5],[ox+cw-1,oy+5],[ox+2,oy+cd*.5+4]])}" fill="rgba(255,255,255,0.35)"/>
+    <text x="29" y="${ly}" text-anchor="middle" font-size="6" fill="rgba(160,210,255,0.7)" font-family="Nunito,sans-serif" font-weight="700">${cols}×${rows}</text>
+  `);
+}
+
+const CATALOGUE={
+  brick:[
+    {id:'b1x1', name:'1×1 磚',     sub:'標準磚',     size:'1×1', layers:3, studs:true,  footprint:rectFP(1,1), svgFn:()=>isoBox(1,1,3)},
+    {id:'b1x2', name:'1×2 磚',     sub:'標準磚',     size:'1×2', layers:3, studs:true,  footprint:rectFP(2,1), svgFn:()=>isoBox(2,1,3)},
+    {id:'b1x4', name:'1×4 磚',     sub:'標準磚',     size:'1×4', layers:3, studs:true,  footprint:rectFP(4,1), svgFn:()=>isoBox(4,1,3)},
+    {id:'b2x2', name:'2×2 磚',     sub:'標準磚',     size:'2×2', layers:3, studs:true,  footprint:rectFP(2,2), svgFn:()=>isoBox(2,2,3)},
+    {id:'b2x4', name:'2×4 磚',     sub:'標準磚',     size:'2×4', layers:3, studs:true,  footprint:rectFP(4,2), svgFn:()=>isoBox(4,2,3)},
+    {id:'bL3x2',name:'L型磚 3×2',  sub:'L形標準磚',  size:'L 3×2',layers:3,studs:true, lshape:true,footprint:lBrick3x2FP(), svgFn:()=>lShapePreview([[0,0],[1,0],[0,1],[0,2]],'L 3×2')},
+    {id:'bL2x2',name:'L型磚 2×2',  sub:'L形角磚',    size:'L 2×2',layers:3,studs:true, lshape:true,footprint:lBrick2x2FP(), svgFn:()=>lShapePreview([[0,0],[1,0],[0,1]],'L 2×2')},
+    {id:'b1x2sl',name:'1×2 斜面磚',sub:'斜面磚 45°', size:'1×2', layers:3, slope:true,  footprint:rectFP(2,1), svgFn:()=>slopePreview(2)},
+    {id:'b2x2sl',name:'2×2 斜面磚',sub:'斜面磚 45°', size:'2×2', layers:3, slope:true,  footprint:rectFP(2,2), svgFn:()=>slopePreview(2)},
+    {id:'b1cy', name:'1×1 圓柱',   sub:'圓柱磚',     size:'1×1', layers:3, cylinder:true,footprint:rectFP(1,1), svgFn:()=>cylPreview(1)},
+    {id:'b2cy', name:'2×2 圓柱',   sub:'圓柱磚',     size:'2×2', layers:3, cylinder:true,footprint:rectFP(2,2), svgFn:()=>cylPreview(2)},
+  ],
+  plate:[
+    {id:'p1x1', name:'1×1 薄板',   sub:'Plate',      size:'1×1', layers:1, studs:true,  footprint:rectFP(1,1), svgFn:()=>isoBox(1,1,1)},
+    {id:'p1x2', name:'1×2 薄板',   sub:'Plate',      size:'1×2', layers:1, studs:true,  footprint:rectFP(2,1), svgFn:()=>isoBox(2,1,1)},
+    {id:'p2x2', name:'2×2 薄板',   sub:'Plate',      size:'2×2', layers:1, studs:true,  footprint:rectFP(2,2), svgFn:()=>isoBox(2,2,1)},
+    {id:'p2x4', name:'2×4 薄板',   sub:'Plate',      size:'2×4', layers:1, studs:true,  footprint:rectFP(4,2), svgFn:()=>isoBox(4,2,1)},
+    {id:'p2x6', name:'2×6 薄板',   sub:'Plate',      size:'2×6', layers:1, studs:true,  footprint:rectFP(6,2), svgFn:()=>isoBox(6,2,1)},
+    {id:'pL3x2',name:'L型薄板 3×2',sub:'L形Plate',   size:'L 3×2',layers:1,studs:true, lshape:true,footprint:lPlate3x2FP(), svgFn:()=>lShapePreview([[0,0],[1,0],[0,1],[0,2]],'L薄板')},
+    {id:'pL2x2',name:'L型薄板 2×2',sub:'L形角Plate', size:'L 2×2',layers:1,studs:true, lshape:true,footprint:lBrick2x2FP(), svgFn:()=>lShapePreview([[0,0],[1,0],[0,1]],'L薄板')},
+    {id:'t1x1', name:'1×1 平滑磚', sub:'Tile 無凸點', size:'1×1', layers:1, tile:true,   footprint:rectFP(1,1), svgFn:()=>tilePreview(1,1)},
+    {id:'t1x2', name:'1×2 平滑磚', sub:'Tile 無凸點', size:'1×2', layers:1, tile:true,   footprint:rectFP(2,1), svgFn:()=>tilePreview(2,1)},
+    {id:'t2x2', name:'2×2 平滑磚', sub:'Tile 無凸點', size:'2×2', layers:1, tile:true,   footprint:rectFP(2,2), svgFn:()=>tilePreview(2,2)},
+    {id:'bp',   name:'8×8 底板',   sub:'Baseplate',  size:'8×8', layers:1, studs:true,baseplate:true, footprint:rectFP(8,8), svgFn:()=>baseplatePreview()},
+  ],
+  special:[
+    {id:'fig',   name:'LEGO 人物',  sub:'可動人形',   size:'人形', layers:9, figure:true,  footprint:rectFP(1,1), svgFn:()=>figurePreview()},
+    {id:'g1x1',  name:'玻璃 1×1',  sub:'透明玻璃磚', size:'1×1',  layers:3, studs:false, glass:true, footprint:rectFP(1,1), svgFn:()=>glassPreview(1,1,3)},
+    {id:'g1x2',  name:'玻璃 1×2',  sub:'透明玻璃磚', size:'1×2',  layers:3, studs:false, glass:true, footprint:rectFP(2,1), svgFn:()=>glassPreview(2,1,3)},
+    {id:'g2x2',  name:'玻璃 2×2',  sub:'透明玻璃磚', size:'2×2',  layers:3, studs:false, glass:true, footprint:rectFP(2,2), svgFn:()=>glassPreview(2,2,3)},
+    {id:'gp1x1', name:'玻璃板 1×1',sub:'透明玻璃板', size:'1×1',  layers:1, studs:false, glass:true, footprint:rectFP(1,1), svgFn:()=>glassPreview(1,1,1)},
+    {id:'gp1x2', name:'玻璃板 1×2',sub:'透明玻璃板', size:'1×2',  layers:1, studs:false, glass:true, footprint:rectFP(2,1), svgFn:()=>glassPreview(2,1,1)},
+    {id:'gp2x4', name:'玻璃板 2×4',sub:'透明玻璃板', size:'2×4',  layers:1, studs:false, glass:true, footprint:rectFP(4,2), svgFn:()=>glassPreview(4,2,1)},
+  ],
+};
+const COLORS=[
+  // Reds & oranges — muted, warm
+  {hex:0xB83232,css:'#B83232'}, // brick red
+  {hex:0xC4622D,css:'#C4622D'}, // terracotta
+  {hex:0xC8874A,css:'#C8874A'}, // warm caramel
+  // Yellows & greens
+  {hex:0xD4A843,css:'#D4A843'}, // muted gold
+  {hex:0x7A9E4E,css:'#7A9E4E'}, // sage green
+  {hex:0x3D7A55,css:'#3D7A55'}, // forest green
+  // Blues
+  {hex:0x4A7FB5,css:'#4A7FB5'}, // cornflower blue
+  {hex:0x2B5480,css:'#2B5480'}, // deep navy
+  {hex:0x5B8FA8,css:'#5B8FA8'}, // dusty teal
+  // Purples & pinks
+  {hex:0x7A5C8A,css:'#7A5C8A'}, // muted plum
+  {hex:0xB07A8C,css:'#B07A8C'}, // dusty rose
+  // Neutrals
+  {hex:0xE8E0D0,css:'#E8E0D0'}, // warm white
+  {hex:0xB8AFA0,css:'#B8AFA0'}, // warm grey
+  {hex:0x6E6560,css:'#6E6560'}, // dark warm grey
+  {hex:0x2E2820,css:'#2E2820'}, // near black warm
+  // Earthy
+  {hex:0x8B6B3D,css:'#8B6B3D'}, // saddle brown
+];
+let curColor=COLORS[0], curDef=CATALOGUE.brick[0];
+
+// ============================================================
+//  THREE.JS
+// ============================================================
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.physicallyCorrectLights=true;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x6AAEDB);
+scene.fog=new THREE.FogExp2(0x87CEEB,0.006);
+const camera=new THREE.PerspectiveCamera(55,1,0.1,300);
+camera.position.set(20,24,30);camera.lookAt(0,5,0);
+
+function resize(){
+  const W=window.innerWidth-232,H=window.innerHeight;
+  renderer.setSize(W,H);camera.aspect=W/H;camera.updateProjectionMatrix();
+}
+resize();window.addEventListener('resize',resize);
+
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
+const sun=new THREE.DirectionalLight(0xfffbee,1.05);
+sun.position.set(25,50,20);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=sun.shadow.camera.bottom=-60;
+sun.shadow.camera.right=sun.shadow.camera.top=60;
+sun.shadow.camera.far=160;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0x87CEEB,0x5a7a30,0.38));
+
+const GW=GN*U;
+// Ground
+const gMesh=new THREE.Mesh(new THREE.BoxGeometry(GW,0.5,GW),new THREE.MeshLambertMaterial({color:0x3a9c3a}));
+gMesh.position.set(0,-0.25,0);gMesh.receiveShadow=true;scene.add(gMesh);
+const gridH=new THREE.GridHelper(GW,GN,0x1c7a1c,0x1c7a1c);
+gridH.position.y=0.002;gridH.material.opacity=0.4;gridH.material.transparent=true;scene.add(gridH);
+// Ground studs
+{
+  const sGeo=new THREE.CylinderGeometry(SR*0.88,SR*0.88,SH,10);
+  const sMat=new THREE.MeshLambertMaterial({color:0x2e8c2e});
+  const inst=new THREE.InstancedMesh(sGeo,sMat,GN*GN);
+  const d=new THREE.Object3D();let i=0;
+  for(let x=0;x<GN;x++) for(let z=0;z<GN;z++){
+    d.position.set((x-GN/2+0.5)*U,SH/2,(z-GN/2+0.5)*U);d.updateMatrix();
+    inst.setMatrixAt(i++,d.matrix);
+  }
+  inst.receiveShadow=true;scene.add(inst);
+}
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(200,16,8),new THREE.MeshBasicMaterial({color:0x6AAEDB,side:THREE.BackSide})));
+function makeCloud(x,y,z,s=1){
+  const g=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:0xffffff});
+  [[0,0,0,3,1.3,2],[2.5,.4,0,2.2,1,1.5],[-2,.2,0,2,1,1.5],[.3,1.1,0,1.8,.9,1.4]].forEach(([cx,cy,cz,rw,rh,rd])=>{
+    const me=new THREE.Mesh(new THREE.SphereGeometry(1,7,5),m);
+    me.scale.set(rw*s,rh*s,rd*s);me.position.set(cx*s,cy*s,cz*s);g.add(me);
+  });
+  g.position.set(x,y,z);return g;
+}
+// clouds with individual drift speeds along X axis
+const CLOUD_RANGE=130;
+const clouds=[
+  {mesh:makeCloud(-20,25,-12,1.1),speed:0.018},
+  {mesh:makeCloud( -4,30, 22,0.9),speed:0.011},
+  {mesh:makeCloud( 20,20, -8,1.3),speed:0.015},
+  {mesh:makeCloud( 32,26,  6,0.8),speed:0.022},
+  {mesh:makeCloud(-32,22, 14,1.0),speed:0.013},
+  {mesh:makeCloud( 55,28,-20,1.2),speed:0.017},
+  {mesh:makeCloud(-50,24, 30,0.85),speed:0.020},
+];
+clouds.forEach(c=>scene.add(c.mesh));
+
+// ============================================================
+//  MESH BUILDER
+//  Now footprint-aware: builds geometry per cell of the footprint.
+//  The group origin = grid origin (gx,gz bottom-left cell, y=bottom layer).
+// ============================================================
+function buildMesh(def, color, rot=0, alpha=1){
+  if(def.figure) return buildFigure(color,alpha);
+  const g=new THREE.Group();
+  const tr=alpha<1;
+  const isGhost=alpha<1;
+
+  // Material factory
+  let mat;
+  if(def.glass && !isGhost){
+    // Real glass: MeshPhysicalMaterial with transmission
+    mat=(c)=>new THREE.MeshPhysicalMaterial({
+      color:0xC8E8FF,
+      metalness:0,
+      roughness:0.05,
+      transmission:0.92,       // near-full transparency
+      thickness:1.2,            // refraction thickness
+      ior:1.5,                  // glass index of refraction
+      reflectivity:0.5,
+      transparent:true,
+      opacity:0.55,
+      depthWrite:false,
+      side:THREE.DoubleSide,
+    });
+  } else if(def.glass && isGhost){
+    mat=(c)=>new THREE.MeshPhysicalMaterial({
+      color:0xA8D8FF,transparent:true,opacity:0.25,
+      depthWrite:false,roughness:0.1,metalness:0,
+      transmission:0.5,side:THREE.DoubleSide,
+    });
+  } else {
+    mat=(c)=>new THREE.MeshLambertMaterial({color:c,transparent:tr,opacity:alpha,depthWrite:!tr});
+  }
+  const bh=def.layers*PH;
+  const fp=rotateFootprint(def.footprint,rot);
+  const {w,d}=fpBounds(fp);
+
+  if(def.cylinder){
+    // cylinder: single cell footprint is enough
+    const r=(U/2)-GAP/2;
+    fp.forEach(([dx,dz])=>{
+      const body=new THREE.Mesh(new THREE.CylinderGeometry(r,r,bh,22),mat(color));
+      body.position.set((dx+0.5)*U,bh/2,(dz+0.5)*U);
+      if(!tr){body.castShadow=body.receiveShadow=true;}
+      g.add(body);
+      if(!def.tile){
+        const s=new THREE.Mesh(new THREE.CylinderGeometry(SR,SR,SH,12),mat(color));
+        s.position.set((dx+0.5)*U,bh+SH/2,(dz+0.5)*U);g.add(s);
+      }
+    });
+    return g;
+  }
+
+  if(def.slope){
+    // Slope: build per row of cells in X direction (footprint row by row)
+    const bounds=fpBounds(fp);
+    const shape=new THREE.Shape();
+    const sW=bounds.w*U-GAP;
+    shape.moveTo(-sW/2,0);shape.lineTo(sW/2,0);
+    shape.lineTo(sW/2,bh*0.18);shape.lineTo(-sW/2,bh);shape.closePath();
+    const sD=bounds.d*U-GAP;
+    const geo=new THREE.ExtrudeGeometry(shape,{depth:sD,bevelEnabled:false});
+    const mesh=new THREE.Mesh(geo,mat(color));
+    // centre in footprint
+    mesh.rotation.x=Math.PI/2;
+    mesh.position.set(bounds.w*U/2,0,bounds.d*U/2);
+    if(!tr){mesh.castShadow=mesh.receiveShadow=true;}
+    g.add(mesh);
+    // apply rotation to the group so ghost rotates correctly
+    g.rotation.y=rot*Math.PI/2;
+    // but we must NOT double-rotate — rotation is applied externally via ghost
+    // so we don't rotate here, just the shape
+    // Reset and just return shape at 0 rot; ghost/placed handles Y rotation
+    return g;
+  }
+
+  // Non-L shapes: one merged box per footprint
+  if(!def.lshape){
+    // single box
+    const bw=w*U-GAP, bd=d*U-GAP;
+    const body=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,bd),mat(color));
+    body.position.set(w*U/2,bh/2,d*U/2);
+    if(!tr){body.castShadow=body.receiveShadow=true;}
+    g.add(body);
+    // Inner tubes for ≥2×2 rect bricks
+    if(!def.lshape&&w>=2&&d>=2){
+      const tgeo=new THREE.CylinderGeometry(SR*1.3,SR*1.3,bh*0.85,14,1,true);
+      for(let x=0;x<w-1;x++) for(let z=0;z<d-1;z++){
+        const t=new THREE.Mesh(tgeo,mat(color));
+        t.position.set((x+1)*U,bh*0.425,(z+1)*U);g.add(t);
+      }
+    }
+    // Studs
+    if(def.studs&&!def.tile){
+      const sg=new THREE.CylinderGeometry(SR,SR,SH,12);
+      for(const [dx,dz] of fp){
+        const s=new THREE.Mesh(sg,mat(color));
+        s.position.set((dx+0.5)*U,bh+SH/2,(dz+0.5)*U);
+        if(!tr)s.castShadow=true;g.add(s);
+      }
+    }
+    return g;
+  }
+
+  // L-SHAPE: build one box per cell
+  fp.forEach(([dx,dz])=>{
+    const cw=U-GAP, cd2=U-GAP;
+    const box=new THREE.Mesh(new THREE.BoxGeometry(cw,bh,cd2),mat(color));
+    box.position.set((dx+0.5)*U,bh/2,(dz+0.5)*U);
+    if(!tr){box.castShadow=box.receiveShadow=true;}
+    g.add(box);
+    // stud per cell
+    if(def.studs&&!def.tile){
+      const s=new THREE.Mesh(new THREE.CylinderGeometry(SR,SR,SH,12),mat(color));
+      s.position.set((dx+0.5)*U,bh+SH/2,(dz+0.5)*U);
+      if(!tr)s.castShadow=true;g.add(s);
+    }
+  });
+  return g;
+}
+
+function buildFigure(color,alpha=1){
+  const g=new THREE.Group(),tr=alpha<1;
+  const mat=(c)=>new THREE.MeshLambertMaterial({color:c,transparent:tr,opacity:alpha,depthWrite:!tr});
+  const bm=mat(color),sm=mat(0xFFCB99),blm=mat(0x222222);
+  const legH=BH;
+  [-1,1].forEach(s=>{
+    const lg=new THREE.Mesh(new THREE.BoxGeometry(U*0.44,legH,U*0.45),bm);
+    lg.position.set(s*U*0.26,legH/2,0);if(!tr)lg.castShadow=true;g.add(lg);
+  });
+  const hip=new THREE.Mesh(new THREE.BoxGeometry(U*0.95,PH,U*0.46),bm);
+  hip.position.y=legH+PH/2;g.add(hip);
+  const torsoH=BH*1.3;
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(U*0.96,torsoH,U*0.5),bm);
+  torso.position.y=legH+PH+torsoH/2;if(!tr)torso.castShadow=true;g.add(torso);
+  [-1,1].forEach(s=>{
+    const armH=BH*0.95;
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(U*0.32,armH,U*0.4),bm);
+    arm.position.set(s*U*0.75,legH+PH+torsoH-armH/2-0.1,0);if(!tr)arm.castShadow=true;g.add(arm);
+    const hand=new THREE.Mesh(new THREE.BoxGeometry(U*0.3,U*0.3,U*0.3),sm);
+    hand.position.set(s*U*0.75,legH+PH+torsoH-armH-0.2,0);g.add(hand);
+  });
+  const headH=BH;
+  const head=new THREE.Mesh(new THREE.BoxGeometry(U*0.9,headH,U*0.84),sm);
+  head.position.y=legH+PH*2+torsoH+headH/2;if(!tr)head.castShadow=true;g.add(head);
+  const hair=new THREE.Mesh(new THREE.BoxGeometry(U*0.94,PH*0.85,U*0.88),blm);
+  hair.position.y=legH+PH*2+torsoH+headH+PH*0.42;g.add(hair);
+  const em=mat(0x111111);
+  [-0.15,0.15].forEach(ex=>{
+    const e=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.13,0.04),em);
+    e.position.set(ex*U,legH+PH*2+torsoH+headH*0.6,U*0.43);g.add(e);
+  });
+  // offset to stud-centre
+  g.position.set(U*0.5,0,U*0.5);
+  return g;
+}
+
+// ============================================================
+//  GHOST
+// ============================================================
+let ghost=null, ghostCoord=null;
+function rebuildGhost(){
+  if(ghost)scene.remove(ghost);
+  ghost=buildMesh(curDef,curColor.hex,curRot,0.4);
+  ghost.visible=false;
+  ghost.traverse(m=>{if(m.isMesh){m.renderOrder=2;m.material.depthWrite=false;}});
+  scene.add(ghost);
+}
+rebuildGhost();
+
+// ============================================================
+//  RAYCASTING
+// ============================================================
+const raycaster=new THREE.Raycaster();
+const mv=new THREE.Vector2();
+const groundPlane=new THREE.Mesh(
+  new THREE.PlaneGeometry(GW,GW),
+  new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide})
+);
+groundPlane.rotation.x=-Math.PI/2;groundPlane.position.y=0.001;scene.add(groundPlane);
+
+function getRayTargets(){
+  const t=[groundPlane];
+  placedBricks.forEach(b=>b.mesh.traverse(m=>{if(m.isMesh)t.push(m);}));
+  return t;
+}
+
+function pickGridCoord(e){
+  const W=window.innerWidth-232,H=window.innerHeight;
+  mv.x=((e.clientX-232)/W)*2-1;
+  mv.y=-(e.clientY/H)*2+1;
+  raycaster.setFromCamera(mv,camera);
+  const hits=raycaster.intersectObjects(getRayTargets(),false);
+  if(!hits.length) return null;
+  const {x,z}=hits[0].point;
+  // snap: the grid cell is floor(world/U)
+  let gx=Math.floor(x/U), gz=Math.floor(z/U);
+  // keep footprint in bounds
+  const fp=rotateFootprint(curDef.footprint,curRot);
+  const {w,d}=fpBounds(fp);
+  gx=Math.max(GMIN,Math.min(GMAX-w+1,gx));
+  gz=Math.max(GMIN,Math.min(GMAX-d+1,gz));
+  return {gx,gz};
+}
+
+function updateGhost(e){
+  const coord=pickGridCoord(e);
+  if(!coord){ghost.visible=false;ghostCoord=null;return;}
+  const {gx,gz}=coord;
+  const gy=resolveY(gx,gz,curDef,curRot);
+  ghostCoord={gx,gz,gy};
+  // Position ghost: its local geometry starts at (0,0,0) = bottom of gx,gz cell
+  ghost.position.set(gx*U, layerToY(gy), gz*U);
+  ghost.visible=true;
+  document.getElementById('px').textContent=gx;
+  document.getElementById('pz').textContent=gz;
+  document.getElementById('py').textContent=gy;
+}
+
+function doPlace(){
+  if(!ghostCoord||!ghost.visible) return;
+  const {gx,gz,gy}=ghostCoord;
+  const mesh=buildMesh(curDef,curColor.hex,curRot,1);
+  mesh.position.set(gx*U,layerToY(gy),gz*U);
+  mesh.castShadow=true;scene.add(mesh);
+  const brick={def:curDef,color:curColor.hex,rot:curRot,gx,gz,gy,mesh};
+  placedBricks.push(brick);registerOccupancy(brick);
+  animPop(mesh);
+}
+
+function animPop(mesh){
+  let t=0;
+  (function run(){
+    t+=0.16;
+    mesh.scale.setScalar(Math.max(0.01,1+0.2*Math.sin(t*Math.PI)*(1-t*0.5)));
+    if(t<1.5)requestAnimationFrame(run);else mesh.scale.setScalar(1);
+  })();
+}
+
+function doRemove(e){
+  const W=window.innerWidth-232,H=window.innerHeight;
+  mv.x=((e.clientX-232)/W)*2-1;
+  mv.y=-(e.clientY/H)*2+1;
+  raycaster.setFromCamera(mv,camera);
+  const meshes=[];
+  placedBricks.forEach(b=>b.mesh.traverse(m=>{if(m.isMesh)meshes.push(m);}));
+  const hits=raycaster.intersectObjects(meshes,false);
+  if(!hits.length)return;
+  const hitObj=hits[0].object;
+  for(let i=placedBricks.length-1;i>=0;i--){
+    let found=false;
+    placedBricks[i].mesh.traverse(m=>{if(m===hitObj)found=true;});
+    if(found){
+      unregisterOccupancy(placedBricks[i]);
+      scene.remove(placedBricks[i].mesh);
+      placedBricks.splice(i,1);break;
+    }
+  }
+}
+
+function clearAll(){
+  placedBricks.forEach(b=>scene.remove(b.mesh));
+  placedBricks.length=0;occupancy.clear();
+}
+
+// ============================================================
+//  CAMERA ORBIT
+// ============================================================
+let camTheta=Math.atan2(20,30),camPhi=0.62,camDist=38;
+const camTarget=new THREE.Vector3(0,5,0);
+let spaceDown=false,isOrbit=false,lastM={x:0,y:0};
+
+function applyCam(){
+  camera.position.x=camTarget.x+camDist*Math.cos(camPhi)*Math.sin(camTheta);
+  camera.position.y=camTarget.y+camDist*Math.sin(camPhi);
+  camera.position.z=camTarget.z+camDist*Math.cos(camPhi)*Math.cos(camTheta);
+  camera.lookAt(camTarget);
+}
+applyCam();
+
+// ============================================================
+//  SELECTION + BLUEPRINT MOVE SYSTEM
+// ============================================================
+let selMode=false;       // Ctrl-mode active (button toggled)
+let selectedBricks=new Set();  // Set of brick objects
+let blueprintMeshes=[];  // ghost copies of selected bricks shown during drag
+let isDragging=false;
+let dragStartCoord=null; // {gx,gz} where drag started
+let lastDragCoord=null;  // last drag target coord
+let ctrlDown=false;
+
+function toggleSelMode(){
+  selMode=!selMode;
+  document.getElementById('sel-mode-btn').classList.toggle('active',selMode);
+  if(!selMode) clearSelection();
+}
+
+function clearSelection(){
+  selectedBricks.forEach(b=>{
+    b.mesh.traverse(m=>{if(m.isMesh)m.material.emissive&&(m.material.emissive.setHex(0));});
+  });
+  selectedBricks.clear();
+  clearBlueprintMeshes();
+  updateSelUI();
+}
+
+function updateSelUI(){
+  const n=selectedBricks.size;
+  const cnt=document.getElementById('sel-count');
+  const clr=document.getElementById('sel-clear-btn');
+  cnt.textContent=n+' 塊';
+  cnt.classList.toggle('show',n>0);
+  clr.classList.toggle('show',n>0);
+}
+
+// Highlight a brick as selected (blue tint)
+function highlightBrick(brick, on){
+  brick.mesh.traverse(m=>{
+    if(m.isMesh&&m.material){
+      if(!m.material.emissive) return; // glass material may not have emissive
+      m.material.emissive.setHex(on?0x001844:0);
+    }
+  });
+}
+
+function toggleSelectBrick(brick){
+  if(selectedBricks.has(brick)){
+    selectedBricks.delete(brick);
+    highlightBrick(brick,false);
+  } else {
+    selectedBricks.add(brick);
+    highlightBrick(brick,true);
+  }
+  updateSelUI();
+}
+
+function getBrickAtMouse(e){
+  const W=window.innerWidth-232,H=window.innerHeight;
+  mv.x=((e.clientX-232)/W)*2-1;
+  mv.y=-(e.clientY/H)*2+1;
+  raycaster.setFromCamera(mv,camera);
+  const meshes=[];
+  placedBricks.forEach(b=>b.mesh.traverse(m=>{if(m.isMesh)meshes.push(m);}));
+  const hits=raycaster.intersectObjects(meshes,false);
+  if(!hits.length) return null;
+  const hitObj=hits[0].object;
+  for(const b of placedBricks){
+    let found=false;
+    b.mesh.traverse(m=>{if(m===hitObj)found=true;});
+    if(found) return b;
+  }
+  return null;
+}
+
+// Build blueprint (wireframe-ish blue ghost) for selected bricks
+function clearBlueprintMeshes(){
+  blueprintMeshes.forEach(m=>scene.remove(m));
+  blueprintMeshes=[];
+}
+
+function buildBlueprintAt(dGx, dGz){
+  clearBlueprintMeshes();
+  if(!selectedBricks.size||!dragStartCoord) return;
+  const offX=dGx-dragStartCoord.gx, offZ=dGz-dragStartCoord.gz;
+  const bpMat=new THREE.MeshBasicMaterial({
+    color:0x4A90D9, transparent:true, opacity:0.28, depthWrite:false, side:THREE.DoubleSide
+  });
+  const bpEdgeMat=new THREE.LineBasicMaterial({color:0x88CCFF,transparent:true,opacity:0.7});
+
+  for(const b of selectedBricks){
+    const fp=rotateFootprint(b.def.footprint,b.rot);
+    const {w,d}=fpBounds(fp);
+    const newGx=b.gx+offX, newGz=b.gz+offZ;
+    const newGy=resolveYForSelection(newGx,newGz,b.def,b.rot,selectedBricks);
+    const bh=b.def.layers*PH;
+
+    // Solid face ghost
+    const ghost=buildMesh(b.def,0x4A90D9,b.rot,0.28);
+    ghost.position.set(newGx*U,layerToY(newGy),newGz*U);
+    ghost.traverse(m=>{if(m.isMesh){m.renderOrder=3;m.material=bpMat.clone();}});
+    scene.add(ghost);
+    blueprintMeshes.push(ghost);
+
+    // Wireframe outline around bounding box
+    const bbW=w*U-GAP, bbD=d*U-GAP;
+    const edgesGeo=new THREE.EdgesGeometry(new THREE.BoxGeometry(bbW,bh,bbD));
+    const edges=new THREE.LineSegments(edgesGeo,bpEdgeMat.clone());
+    edges.position.set((newGx+w/2)*U, layerToY(newGy)+bh/2, (newGz+d/2)*U);
+    edges.renderOrder=4;
+    scene.add(edges);
+    blueprintMeshes.push(edges);
+
+    // Grid footprint outline on Y=0 plane (optional indicator)
+    for(const [dx,dz] of fp){
+      const pts=[
+        new THREE.Vector3((newGx+dx)*U,0.05,(newGz+dz)*U),
+        new THREE.Vector3((newGx+dx+1)*U,0.05,(newGz+dz)*U),
+        new THREE.Vector3((newGx+dx+1)*U,0.05,(newGz+dz+1)*U),
+        new THREE.Vector3((newGx+dx)*U,0.05,(newGz+dz+1)*U),
+        new THREE.Vector3((newGx+dx)*U,0.05,(newGz+dz)*U),
+      ];
+      const lineGeo=new THREE.BufferGeometry().setFromPoints(pts);
+      const line=new THREE.Line(lineGeo,new THREE.LineBasicMaterial({color:0x5599DD,transparent:true,opacity:0.5}));
+      line.renderOrder=5;
+      scene.add(line);
+      blueprintMeshes.push(line);
+    }
+  }
+}
+
+// resolveY that ignores the selected bricks themselves
+function resolveYForSelection(gx,gz,def,rot,ignoreSet){
+  const fp=rotateFootprint(def.footprint,rot);
+  let maxTop=0;
+  for(const [dx,dz] of fp){
+    const cx=gx+dx, cz=gz+dz;
+    for(const b of placedBricks){
+      if(ignoreSet.has(b)) continue;
+      for(const c of getBrickCells(b)){
+        if(c.gx===cx&&c.gz===cz) maxTop=Math.max(maxTop,b.gy+b.def.layers);
+      }
+    }
+  }
+  return maxTop;
+}
+
+function commitMove(){
+  if(!isDragging||!lastDragCoord||!selectedBricks.size) return;
+  const offX=lastDragCoord.gx-dragStartCoord.gx;
+  const offZ=lastDragCoord.gz-dragStartCoord.gz;
+  if(offX===0&&offZ===0){clearBlueprintMeshes();isDragging=false;return;}
+
+  // Unregister all selected from occupancy
+  selectedBricks.forEach(b=>unregisterOccupancy(b));
+
+  // Move each
+  selectedBricks.forEach(b=>{
+    b.gx+=offX; b.gz+=offZ;
+    const newGy=resolveYForSelection(b.gx,b.gz,b.def,b.rot,selectedBricks);
+    b.gy=newGy;
+    b.mesh.position.set(b.gx*U,layerToY(newGy),b.gz*U);
+  });
+
+  // Re-register
+  selectedBricks.forEach(b=>registerOccupancy(b));
+  clearBlueprintMeshes();
+  isDragging=false;
+  dragStartCoord=null;lastDragCoord=null;
+  document.getElementById('bp-toast').classList.remove('show');
+}
+
+canvas.addEventListener('mousedown',e=>{
+  if((spaceDown&&e.button===0)||e.button===1){
+    isOrbit=true;lastM={x:e.clientX,y:e.clientY};canvas.style.cursor='grabbing';
+    return;
+  }
+  if(e.button===0){
+    // Ctrl+click: toggle selection
+    if(e.ctrlKey||selMode){
+      const b=getBrickAtMouse(e);
+      if(b){ toggleSelectBrick(b); return; }
+    }
+    // If we have a selection and not ctrl, start drag
+    if(selectedBricks.size>0&&!e.ctrlKey&&!selMode){
+      const b=getBrickAtMouse(e);
+      if(b&&selectedBricks.has(b)){
+        // Start blueprint drag
+        const coord=pickGridCoord(e);
+        if(coord){
+          isDragging=true;
+          dragStartCoord={...coord};
+          lastDragCoord={...coord};
+          document.getElementById('bp-toast').classList.add('show');
+          return;
+        }
+      }
+    }
+    // Normal place
+    if(!isDragging) doPlace();
+  }
+});
+
+canvas.addEventListener('mouseup',e=>{
+  isOrbit=false;
+  if(isDragging&&e.button===0){ commitMove(); }
+  canvas.style.cursor='crosshair';
+});
+
+canvas.addEventListener('mousemove',e=>{
+  if(isOrbit){
+    camTheta-=(e.clientX-lastM.x)*0.007;
+    camPhi=Math.max(-0.05,Math.min(Math.PI/2-0.06,camPhi+(e.clientY-lastM.y)*0.006));
+    lastM={x:e.clientX,y:e.clientY};applyCam();
+  }
+  if(isDragging){
+    const coord=pickGridCoord(e);
+    if(coord&&(coord.gx!==lastDragCoord.gx||coord.gz!==lastDragCoord.gz)){
+      lastDragCoord={...coord};
+      buildBlueprintAt(coord.gx,coord.gz);
+    }
+    return; // don't show normal ghost while dragging
+  }
+  updateGhost(e);
+});
+
+canvas.addEventListener('contextmenu',e=>{
+  e.preventDefault();
+  if(isDragging){isDragging=false;clearBlueprintMeshes();document.getElementById('bp-toast').classList.remove('show');return;}
+  if(e.ctrlKey||selMode){ const b=getBrickAtMouse(e); if(b){toggleSelectBrick(b);return;} }
+  doRemove(e);
+});
+
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  if(e.altKey){
+    const dir=e.deltaY>0?1:-1;
+    setRot((curRot+dir+4)%4);
+    updateGhost(e);
+  } else {
+    camDist=Math.max(5,Math.min(100,camDist+e.deltaY*0.04));applyCam();
+  }
+},{passive:false});
+
+const keysDown=new Set();
+window.addEventListener('keydown',e=>{
+  if(e.code==='Space'){e.preventDefault();spaceDown=true;canvas.style.cursor='grab';}
+  if(e.code==='ControlLeft'||e.code==='ControlRight') ctrlDown=true;
+  if(e.code==='Escape'){
+    if(isDragging){isDragging=false;clearBlueprintMeshes();document.getElementById('bp-toast').classList.remove('show');}
+    else clearSelection();
+  }
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){
+    e.preventDefault();keysDown.add(e.code);
+  }
+});
+window.addEventListener('keyup',e=>{
+  if(e.code==='Space'){spaceDown=false;canvas.style.cursor='crosshair';}
+  if(e.code==='ControlLeft'||e.code==='ControlRight') ctrlDown=false;
+  keysDown.delete(e.code);
+});
+
+function tickArrowKeys(){
+  if(!keysDown.size) return;
+  const panSpeed=0.22;
+  // forward/back: move along camera's horizontal look direction
+  const fwdX=Math.sin(camTheta), fwdZ=Math.cos(camTheta);
+  // strafe: perpendicular
+  const strX=Math.cos(camTheta), strZ=-Math.sin(camTheta);
+  if(keysDown.has('ArrowUp'))   { camTarget.x-=fwdX*panSpeed; camTarget.z-=fwdZ*panSpeed; }
+  if(keysDown.has('ArrowDown')) { camTarget.x+=fwdX*panSpeed; camTarget.z+=fwdZ*panSpeed; }
+  if(keysDown.has('ArrowLeft')) { camTarget.x-=strX*panSpeed; camTarget.z-=strZ*panSpeed; }
+  if(keysDown.has('ArrowRight')){ camTarget.x+=strX*panSpeed; camTarget.z+=strZ*panSpeed; }
+  applyCam();
+}
+
+// ============================================================
+//  UI
+// ============================================================
+function buildBrickList(cat){
+  const list=document.getElementById('brick-list');
+  list.innerHTML='';
+  const items=CATALOGUE[cat]||[];
+  if(!items.length){
+    list.innerHTML=`<div style="padding:22px 10px;text-align:center;color:var(--dim);font-size:11px;font-family:'Nunito',sans-serif;line-height:1.9;">
+      尚無自訂積木<br><span style="font-size:9px;opacity:0.55;">點下方「✏️ 自製新積木」開始創作</span></div>`;
+    return;
+  }
+  items.forEach(def=>{
+    const item=document.createElement('div');
+    item.className='brick-item'+(def.id===curDef.id?' active':'');
+    item.dataset.id=def.id;
+    item.innerHTML=`<div class="bp">${def.svgFn()}</div>
+      <div class="bi"><div class="bn">${def.name}</div><div class="bd">${def.sub}</div></div>
+      <div class="bs">${def.size}</div>`;
+    item.onclick=()=>{
+      document.querySelectorAll('.brick-item').forEach(b=>b.classList.remove('active'));
+      item.classList.add('active');curDef=def;rebuildGhost();
+    };
+    list.appendChild(item);
+  });
+}
+function showCat(cat,btn){
+  document.querySelectorAll('.cat-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');buildBrickList(cat);
+}
+const cg=document.getElementById('color-grid');
+COLORS.forEach((c,i)=>{
+  const d=document.createElement('div');
+  d.className='csw'+(i===0?' active':'');
+  d.style.background=c.css;
+  d.onclick=()=>{
+    document.querySelectorAll('.csw').forEach(s=>s.classList.remove('active'));
+    d.classList.add('active');curColor=c;rebuildGhost();
+  };
+  cg.appendChild(d);
+});
+buildBrickList('brick');
+
+// ============================================================
+//  DEFAULT SCENE
+// ============================================================
+function placeAt(defId,color,gx,gz,rot=0,gy=null){
+  const all=[...CATALOGUE.brick,...CATALOGUE.plate,...CATALOGUE.special];
+  const def=all.find(d=>d.id===defId);if(!def)return;
+  if(gy===null)gy=resolveY(gx,gz,def,rot);
+  const mesh=buildMesh(def,color,rot,1);
+  mesh.position.set(gx*U,layerToY(gy),gz*U);
+  mesh.castShadow=true;scene.add(mesh);
+  const brick={def,color,rot,gx,gz,gy,mesh};
+  placedBricks.push(brick);registerOccupancy(brick);
+}
+
+placeAt('b2x4',0xB83232,-4,-1);
+placeAt('b2x4',0xB83232, 0,-1);
+placeAt('b2x4',0x2B5480,-4, 1);
+placeAt('b2x4',0x2B5480, 0, 1);
+placeAt('b2x4',0xD4A843,-4,-1);
+placeAt('b2x4',0x3D7A55, 0,-1);
+placeAt('bL3x2',0xC4622D,-4,-1);
+placeAt('bL2x2',0x7A5C8A, 0,-1,1);
+
+// ============================================================
+//  CUSTOM BRICK CREATOR
+// ============================================================
+CATALOGUE.custom = []; // starts empty
+
+// Available shapes in the creator
+const CF_SHAPES = [
+  { id:'rect',  label:'矩形',  fpFn:(w,d)=>rectFP(w,d),          svgFn:(w,d)=>cfShapeSVG('rect',w,d)  },
+  { id:'ltr',   label:'L型',   fpFn:(w,d)=>cfLFP(w,d,'tr'),       svgFn:(w,d)=>cfShapeSVG('ltr',w,d)   },
+  { id:'ltl',   label:'J型',   fpFn:(w,d)=>cfLFP(w,d,'tl'),       svgFn:(w,d)=>cfShapeSVG('ltl',w,d)   },
+  { id:'tshape',label:'T型',   fpFn:(w,d)=>cfTFP(w,d),            svgFn:(w,d)=>cfShapeSVG('tshape',w,d)},
+  { id:'ushape',label:'U型',   fpFn:(w,d)=>cfUFP(w,d),            svgFn:(w,d)=>cfShapeSVG('ushape',w,d)},
+  { id:'plus',  label:'十字',  fpFn:(w,d)=>cfPlusFP(w,d),         svgFn:(w,d)=>cfShapeSVG('plus',w,d)  },
+  { id:'corner',label:'角型',  fpFn:(w,d)=>cfCornerFP(w,d),       svgFn:(w,d)=>cfShapeSVG('corner',w,d)},
+  { id:'line',  label:'一字',  fpFn:(w,d)=>rectFP(Math.max(w,d),1), svgFn:(w,d)=>cfShapeSVG('line',w,d)},
+];
+
+function cfLFP(w,d,corner='tr'){
+  // L-shape: fills left column fully + bottom/top row
+  const fp=[];
+  if(corner==='tr'){
+    for(let z=0;z<d;z++) fp.push([0,z]);
+    for(let x=1;x<w;x++) fp.push([x,0]);
+  } else {
+    for(let z=0;z<d;z++) fp.push([w-1,z]);
+    for(let x=0;x<w-1;x++) fp.push([x,0]);
+  }
+  return fp;
+}
+function cfTFP(w,d){
+  const fp=[];
+  const mid=Math.floor(w/2);
+  for(let x=0;x<w;x++) fp.push([x,0]);
+  for(let z=1;z<d;z++) fp.push([mid,z]);
+  return fp;
+}
+function cfUFP(w,d){
+  const fp=[];
+  for(let z=0;z<d;z++){ fp.push([0,z]); if(w>1) fp.push([w-1,z]); }
+  for(let x=1;x<w-1;x++) fp.push([x,0]);
+  return fp;
+}
+function cfPlusFP(w,d){
+  const fp=[], cx=Math.floor(w/2), cz=Math.floor(d/2);
+  for(let x=0;x<w;x++) fp.push([x,cz]);
+  for(let z=0;z<d;z++) if(z!==cz) fp.push([cx,z]);
+  return fp;
+}
+function cfCornerFP(w,d){
+  const fp=[];
+  for(let x=0;x<w;x++) fp.push([x,0]);
+  for(let z=1;z<d;z++) fp.push([0,z]);
+  return fp;
+}
+
+// SVG for shape picker buttons
+function cfShapeSVG(shapeId, w, d){
+  const cells = getCfFP(shapeId, Math.min(w,4), Math.min(d,4));
+  if(!cells.length) return makeSVG('');
+  const allX=cells.map(c=>c[0]), allZ=cells.map(c=>c[1]);
+  const mxX=Math.max(...allX), mxZ=Math.max(...allZ);
+  const cs = Math.min(10, 28/Math.max(mxX+1,mxZ+1));
+  const tw=(mxX+1)*cs, th=(mxZ+1)*cs;
+  const ox=(34-tw)/2, oz=(34-th)/2;
+  const rects=cells.map(([x,z])=>
+    `<rect x="${ox+x*cs+0.4}" y="${oz+z*cs+0.4}" width="${cs-0.8}" height="${cs-0.8}" rx="1.2" fill="#D4A843" stroke="#8B6B3D" stroke-width="0.5"/>`
+  ).join('');
+  return `<svg width="34" height="34" viewBox="0 0 34 34" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+}
+
+function getCfFP(shapeId, w, d){
+  const s=CF_SHAPES.find(s=>s.id===shapeId);
+  if(!s) return rectFP(w,d);
+  return s.fpFn(w,d);
+}
+
+// Creator state
+let cfState = {
+  shape:'rect', w:2, d:2, layers:3, studs:true,
+  colorHex:0xB83232, colorCss:'#B83232'
+};
+
+function openCustomModal(){
+  document.getElementById('custom-modal').classList.add('open');
+  buildCfShapeGrid();
+  buildCfColorGrid();
+  updateCfPreview();
+}
+function closeCustomModal(){
+  document.getElementById('custom-modal').classList.remove('open');
+}
+
+function buildCfShapeGrid(){
+  const grid=document.getElementById('cf-shape-grid');
+  grid.innerHTML='';
+  CF_SHAPES.forEach(s=>{
+    const el=document.createElement('div');
+    el.className='shape-opt'+(s.id===cfState.shape?' active':'');
+    el.title=s.label;
+    el.innerHTML=cfShapeSVG(s.id,cfState.w,cfState.d);
+    el.onclick=()=>{
+      cfState.shape=s.id;
+      document.querySelectorAll('.shape-opt').forEach(o=>o.classList.remove('active'));
+      el.classList.add('active');
+      updateCfPreview();
+      buildCfShapeGrid(); // refresh icons
+    };
+    grid.appendChild(el);
+  });
+}
+
+function buildCfColorGrid(){
+  const grid=document.getElementById('cf-color-grid');
+  grid.innerHTML='';
+  COLORS.forEach(c=>{
+    const d=document.createElement('div');
+    d.className='cf-csw'+(c.css===cfState.colorCss?' active':'');
+    d.style.background=c.css;
+    d.onclick=()=>{
+      cfState.colorHex=c.hex; cfState.colorCss=c.css;
+      document.querySelectorAll('.cf-csw').forEach(s=>s.classList.remove('active'));
+      d.classList.add('active');
+      updateCfPreview();
+    };
+    grid.appendChild(d);
+  });
+}
+
+function stepVal(id, delta){
+  const el=document.getElementById(id);
+  const key=id==='cf-w'?'w':'d';
+  cfState[key]=Math.max(1,Math.min(8,cfState[key]+delta));
+  el.textContent=cfState[key];
+  buildCfShapeGrid();
+  updateCfPreview();
+}
+
+function setHeight(type){
+  cfState.layers = type==='brick'?3:type==='plate'?1:6;
+  document.querySelectorAll('.ht-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('ht-'+type).classList.add('active');
+  updateCfPreview();
+}
+
+function setStuds(val){
+  cfState.studs=val;
+  document.getElementById('stud-yes').classList.toggle('active',val);
+  document.getElementById('stud-no').classList.toggle('active',!val);
+  updateCfPreview();
+}
+
+function updateCfPreview(){
+  const fp=getCfFP(cfState.shape, cfState.w, cfState.d);
+  const allX=fp.map(c=>c[0]), allZ=fp.map(c=>c[1]);
+  const mxX=Math.max(...allX,0), mxZ=Math.max(...allZ,0);
+  const svgW=80, svgH=56;
+  const cs=Math.min(14, Math.min((svgW-8)/Math.max(mxX+1,1),(svgH-8)/Math.max(mxZ+1,1)));
+  const tw=(mxX+1)*cs, th=(mxZ+1)*cs;
+  const ox=(svgW-tw)/2, oz=(svgH-th)/2;
+  const hue=cfState.colorCss;
+  // Darken for side colour (simple approach via fill-opacity)
+  const cells=fp.map(([x,z])=>`
+    <rect x="${ox+x*cs+0.4}" y="${oz+z*cs+0.4}" width="${cs-0.8}" height="${cs-0.8}" rx="1.8"
+      fill="${hue}" stroke="rgba(0,0,0,0.2)" stroke-width="0.6"/>
+    ${cfState.studs?`<circle cx="${ox+(x+0.5)*cs}" cy="${oz+(z+0.5)*cs}" r="${cs*0.22}" fill="rgba(0,0,0,0.18)"/>`:''}
+  `).join('');
+  const hLabel=['plate','brick','tall'][cfState.layers===1?0:cfState.layers===3?1:2]||'brick';
+  document.getElementById('cf-preview-svg').innerHTML=cells+
+    `<text x="${svgW/2}" y="${svgH-1}" text-anchor="middle" font-size="6" fill="rgba(255,255,255,0.35)" font-family="Nunito,sans-serif">${cfState.w}×${cfState.d} ${hLabel}</text>`;
+}
+
+let customIdCounter=0;
+function createCustomBrick(){
+  const name=(document.getElementById('cf-name').value.trim()||'自訂磚塊');
+  const fp=getCfFP(cfState.shape, cfState.w, cfState.d);
+  const color=cfState.colorHex, colorCss=cfState.colorCss;
+  const layers=cfState.layers, studs=cfState.studs;
+  const id='custom_'+customIdCounter++;
+  const w=cfState.w, d=cfState.d;
+  const def={
+    id, name,
+    sub:'自訂零件',
+    size:`${w}×${d}`,
+    layers, studs, lshape:true, // use cell-by-cell builder
+    footprint:fp,
+    _defaultColor:color,
+    svgFn:()=>{
+      const allX=fp.map(c=>c[0]),allZ=fp.map(c=>c[1]);
+      const mxX=Math.max(...allX),mxZ=Math.max(...allZ);
+      const cs=Math.min(10,50/Math.max(mxX+1,mxZ+1));
+      const tw=(mxX+1)*cs,th=(mxZ+1)*cs;
+      const ox=(58-tw)/2,oz=(40-th)/2;
+      const rects=fp.map(([x,z])=>`
+        <rect x="${ox+x*cs+0.4}" y="${oz+z*cs+0.4}" width="${cs-0.8}" height="${cs-0.8}" rx="1.5"
+          fill="${colorCss}" stroke="rgba(0,0,0,0.2)" stroke-width="0.5"/>
+        ${studs?`<circle cx="${ox+(x+0.5)*cs}" cy="${oz+(z+0.5)*cs}" r="${cs*0.22}" fill="rgba(0,0,0,0.18)"/>`:''}
+      `).join('');
+      return makeSVG(rects+`<text x="29" y="${oz+th+9}" text-anchor="middle" font-size="6" fill="rgba(255,255,255,0.4)" font-family="Nunito,sans-serif">${w}×${d}</text>`);
+    }
+  };
+  CATALOGUE.custom.push(def);
+  closeCustomModal();
+  // Switch to custom tab and select the new brick
+  const customTab=document.querySelector('.cat-tab:last-child');
+  showCat('custom',customTab);
+  // Pre-select this brick and its default colour
+  curDef=def;
+  const matchColor=COLORS.find(c=>c.hex===color);
+  if(matchColor){
+    curColor=matchColor;
+    document.querySelectorAll('.csw').forEach((s,i)=>{
+      s.classList.toggle('active', COLORS[i].hex===color);
+    });
+  }
+  rebuildGhost();
+  // Highlight in list
+  setTimeout(()=>{
+    const items=document.querySelectorAll('.brick-item');
+    items.forEach(it=>it.classList.toggle('active',it.dataset.id===id));
+  },50);
+}
+(function animate(){
+  requestAnimationFrame(animate);
+  // Drift clouds along X, wrap around
+  clouds.forEach(c=>{
+    c.mesh.position.x+=c.speed;
+    if(c.mesh.position.x>CLOUD_RANGE) c.mesh.position.x=-CLOUD_RANGE;
+  });
+  // Smooth arrow key panning
+  tickArrowKeys();
+  renderer.render(scene,camera);
+})();
+</script>
+</body>
+</html>
